@@ -87,6 +87,20 @@ Run `Uninstall.ps1` from the extracted package. It removes the Startup shortcut 
 - `Install.ps1` — installs files and Startup shortcut
 - `Uninstall.ps1` — removes MagicBridge files and shortcut
 
+## Create a GitHub Release
+
+A GitHub Actions workflow packages the six distribution files into `MagicBridge-Windows.zip` and publishes a GitHub Release.
+
+To publish the first test release:
+
+1. Open the repository's [Actions tab](../../actions/workflows/release.yml).
+2. Select **Build and publish MagicBridge**.
+3. Select **Run workflow** on the `main` branch.
+4. Keep the release tag as `v1.0.0` and run the workflow.
+5. When the run succeeds, share the generated release from the [Releases page](../../releases).
+
+The workflow can also publish automatically when a `v*` tag is pushed.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
