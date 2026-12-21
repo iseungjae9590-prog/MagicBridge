@@ -1,0 +1,70 @@
+name: Build and publish MagicBridge
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to create from the selected branch (for example v1.0.0)"
+        required: true
+        default: "v1.0.0"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Validate package contents
+        shell: pwsh
+        run: |
+          $required = @(
+            "README.md",
+            "MagicBridge.ahk",
+            "KeyDiagnostic.ahk",
+            "Install.ps1",
+            "Uninstall.ps1",
+            "LICENSE"
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) {
+              throw "Required release file missing: $file"
+            }
+          }
+
+      - name: Create distributable ZIP
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP "MagicBridge"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          $files = @(
+            "README.md",
+            "MagicBridge.ahk",
+            "KeyDiagnostic.ahk",
+            "Install.ps1",
+            "Uninstall.ps1",
+            "LICENSE"
+          )
+          foreach ($file in $files) {
+            Copy-Item $file $stage
+          }
+          $zip = Join-Path $env:GITHUB_WORKSPACE "MagicBridge-Windows.zip"
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -Force
+          Get-FileHash $zip -Algorithm SHA256 | Format-List
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          name: MagicBridge ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          target_commitish: main
+          generate_release_notes: true
+          files: MagicBridge-Windows.zip
+          fail_on_unmatched_files: true
